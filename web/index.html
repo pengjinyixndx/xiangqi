@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>棋弈·观察室 — 象棋引擎思维可视化</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="seal">弈</div>
+    <div class="brand-text">
+      <h1>棋弈 · 观察室</h1>
+      <p>中国象棋引擎 / 看它怎么想</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="turn-pill" id="turn-pill">轮到你走</span>
+    <button class="btn ghost small" id="btn-help">怎么玩</button>
+  </div>
+</header>
+
+<main class="stage">
+  <!-- 棋盘 -->
+  <section class="panel board-panel">
+    <div class="panel-head"><span class="label">棋盘</span><span class="chip" id="last-cn">开局</span></div>
+    <div class="board-wrap">
+      <svg id="board" viewBox="0 0 532 588" aria-label="象棋棋盘"></svg>
+    </div>
+    <div class="board-foot">
+      <div class="evalbar" title="红方视角评估">
+        <div class="evalbar-track"><div class="evalbar-fill" id="eval-fill"></div></div>
+        <span id="eval-text">均势</span>
+      </div>
+    </div>
+    <div class="moves">
+      <div class="moves-head"><span>棋谱</span><span id="move-count">0 手</span></div>
+      <ol class="move-list" id="move-list"><li class="moves-empty">还没有走子</li></ol>
+    </div>
+  </section>
+
+  <!-- 搜索树 -->
+  <section class="panel tree-panel">
+    <div class="narration">
+      <div class="narr-text">
+        <div class="narr-title" id="narr-title">准备好了</div>
+        <div class="narr-sub" id="narr-sub">点棋盘上的红子再点绿点走棋，或者按「引擎思考」看它算棋。</div>
+      </div>
+      <div class="narr-right"><span id="trace-info">尚未开始</span></div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="tree"></canvas>
+      <div class="tree-empty" id="tree-empty">
+        <p>这里会长出一棵「思考树」</p>
+        <span>每个圆点 = 一个可能局面 &nbsp;·&nbsp; 每条线 = 一步棋</span>
+      </div>
+      <div class="cut-flash" id="cut-flash"></div>
+      <div class="pause-card" id="pause-card">
+        <div class="pause-kicker">剪枝</div>
+        <div class="pause-main" id="pause-main">—</div>
+        <div class="pause-sub">这些走法不用再算了</div>
+      </div>
+    </div>
+    <div class="tree-foot">
+      <div class="legend">
+        <i class="dot jade"></i>红方占优
+        <i class="dot brass"></i>均势
+        <i class="dot cin"></i>红方劣势
+        <i class="dot x"></i>被剪掉
+      </div>
+      <span class="mini-hint">滚轮缩放 · 拖拽平移 · 双击复位</span>
+    </div>
+  </section>
+
+  <!-- 右侧 -->
+  <aside class="panel side-panel">
+    <div class="best-card">
+      <div class="best-label">引擎推荐</div>
+      <div class="best-move" id="best-move">—</div>
+      <div class="best-sub"><span id="best-score">—</span><span class="mate" id="best-mate"></span></div>
+      <button class="btn small primary" id="btn-suggest" disabled>按建议走棋</button>
+    </div>
+
+    <div class="metric-grid">
+      <div class="metric"><b id="m-nodes">0</b><span>看过局面</span></div>
+      <div class="metric"><b id="m-cut">0</b><span>剪枝次数</span></div>
+      <div class="metric"><b id="m-cutmoves">0</b><span>剪掉着法</span></div>
+      <div class="metric"><b id="m-depth">0</b><span>算到第几层</span></div>
+      <div class="metric"><b id="m-time">0.00</b><span>用时(秒)</span></div>
+      <div class="metric"><b id="m-nps">0</b><span>每秒局面</span></div>
+    </div>
+
+    <div class="block">
+      <div class="block-title">主变 <span class="hint">引擎认为的最优线路</span></div>
+      <ol class="pv" id="pv-list"><li class="pv-empty">—</li></ol>
+    </div>
+
+    <div class="block">
+      <div class="block-title">刚被剪掉的着法 <span class="hint">为什么不用算</span></div>
+      <div class="cut-body" id="cut-body"><div class="cut-empty">还没有发生剪枝</div></div>
+    </div>
+
+    <div class="block">
+      <div class="block-title">着法排名 <span class="hint">根节点打分</span></div>
+      <div class="rank" id="rank-list"><div class="cut-empty">尚未搜索</div></div>
+    </div>
+  </aside>
+</main>
+
+<footer class="controls">
+  <div class="ctl-group">
+    <button class="btn ghost" id="btn-new">新局</button>
+    <button class="btn ghost" id="btn-undo">悔棋</button>
+    <button class="btn ghost" id="btn-flip">翻转</button>
+  </div>
+
+  <label class="switch" title="你走完后要不要让引擎自动回一手">
+    <input type="checkbox" id="auto-reply" checked>
+    <span class="switch-track"><i></i></span>
+    <span class="switch-label">引擎自动回手</span>
+  </label>
+
+  <div class="ctl-group grow">
+    <label class="slider">
+      <span>算几层 <b id="depth-val">4</b></span>
+      <input type="range" id="depth" min="2" max="6" value="4" step="1">
+    </label>
+    <label class="slider">
+      <span>播放速度 <b id="speed-val">80</b></span>
+      <input type="range" id="speed" min="1" max="200" value="80" step="1">
+    </label>
+  </div>
+
+  <div class="ctl-group">
+    <button class="btn" id="btn-compare">剪枝对比</button>
+    <button class="btn" id="btn-demo">自动演示</button>
+    <button class="btn primary big" id="btn-think">引擎思考</button>
+  </div>
+</footer>
+
+<!-- 新手引导 -->
+<div class="modal show" id="help-modal">
+  <div class="modal-card help-card">
+    <h2>这个页面是什么</h2>
+    <p class="modal-sub">一个会下象棋的 AI，重点是把它的「思考过程」画出来</p>
+    <ol class="steps">
+      <li><b>走棋</b><span>点任意红子，再点绿色圆点落子。引擎会自动回一手。</span></li>
+      <li><b>看它想</b><span>按「引擎思考」，中间会长出一棵搜索树：每个点是一个局面，每条线是一步棋。</span></li>
+      <li><b>看它剪枝</b><span>红色小叉 = 被放弃的着法。引擎试几步就发现这条线走不通，剩下的直接不算了。</span></li>
+      <li><b>听不懂？</b><span>按「自动演示」，它自己下，上面那行字会一步步解释。</span></li>
+    </ol>
+    <button class="btn primary big" id="btn-start">开始</button>
+  </div>
+</div>
+
+<!-- 剪枝对比 -->
+<div class="modal" id="compare-modal">
+  <div class="modal-card">
+    <button class="modal-close" id="compare-close">×</button>
+    <h2>剪枝到底省了多少</h2>
+    <p class="modal-sub">同一个局面、同一个深度，开关 alpha-beta 的差距</p>
+    <div class="compare" id="compare-body"><div class="compare-loading">正在统计，请稍候…</div></div>
+    <p class="modal-note" id="compare-note"></p>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

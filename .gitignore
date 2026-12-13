@@ -1,0 +1,13 @@
+# byte-compiled
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# scratch screenshots / local renders
+_shot*.png
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
