@@ -193,7 +193,8 @@ def main():
     for t in [
         "Python 3.9 及以上（开发测试用 Python 3.11）",
         "Windows / macOS / Linux 均可",
-        "没有任何第三方依赖，只用 Python 标准库，不需要 pip install 任何东西",
+        "运行程序没有任何第三方依赖，只用 Python 标准库，不需要 pip install 任何东西",
+        "（只有 tools/make_submission.py 这个生成 Word 文档的辅助脚本用到 python-docx，与运行程序无关）",
     ]:
         bullet(doc, t)
 
